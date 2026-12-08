@@ -57,9 +57,16 @@ setting.
 
 ## Install
 
-Watcher runs on Apple Silicon Macs (M1 to M5) with macOS 26 or later.
+Watcher runs on Apple Silicon Macs (M1 to M5) with macOS 26 or later. Install it with Homebrew:
 
-**Download:** grab `Watcher.zip` from the [latest release](../../releases/latest), unzip it and move
+```sh
+brew install bhaskar0210s/tap/watcher
+```
+
+Use the full name: `brew install watcher` on its own installs an unrelated command-line tool. After a Homebrew
+install, open Watcher once from Applications or Spotlight; macOS opens it without any warning.
+
+**Or download it:** grab `Watcher.zip` from the [latest release](../../releases/latest), unzip it and move
 `Watcher.app` to Applications. The app is not notarized by Apple, so the first time you open it macOS will
 ask you to confirm: open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
 

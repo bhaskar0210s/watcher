@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: make VERSION="${GITHUB_REF_NAME#v}"
       - name: Package
@@ -23,4 +23,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" Watcher.zip \
             --title "Watcher ${GITHUB_REF_NAME#v}" \
-            --notes "Free and open source. Download Watcher.zip, unzip it and move Watcher.app to Applications. See the README for first-launch steps."
+            --notes "Free and open source, for Macs with Apple silicon running macOS 26 or later. Install it with Homebrew: \`brew install ${{ github.repository_owner }}/tap/watcher\`, or download Watcher.zip, unzip it and move Watcher.app to Applications. See the README for first-launch steps."
