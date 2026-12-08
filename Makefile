@@ -1,5 +1,5 @@
 APP       := Watcher
-VERSION   := 1.1.0
+VERSION   := 1.2.0
 BUILD     := build
 BUNDLE    := $(BUILD)/$(APP).app
 BINARY    := $(BUNDLE)/Contents/MacOS/$(APP)
@@ -7,7 +7,7 @@ PREFIX    ?= /Applications
 
 CXX       := clang++
 ARCH      ?= arm64
-MIN_MACOS := 27.0
+MIN_MACOS := 26.0
 
 CPP_SRC   := $(wildcard src/core/*.cpp src/ui/*.cpp)
 MM_SRC    := $(wildcard src/app/*.mm)

@@ -57,7 +57,7 @@ setting.
 
 ## Install
 
-Watcher runs on Apple Silicon Macs (M1 to M5) with macOS 27 or later.
+Watcher runs on Apple Silicon Macs (M1 to M5) with macOS 26 or later.
 
 **Download:** grab `Watcher.zip` from the [latest release](../../releases/latest), unzip it and move
 `Watcher.app` to Applications. The app is not notarized by Apple, so the first time you open it macOS will
@@ -80,7 +80,7 @@ the ••• button in the popup) for Launch at Login, Activity Monitor, About 
   ticks, `host_statistics64` for memory, the GPU driver's `PerformanceStatistics` in the IORegistry, and the
   AppleSMC user client for fans, temperatures and power. A thin Objective-C++ layer owns the menu bar, and
   everything is drawn with CoreGraphics and CoreText. No third-party libraries, no web views. It is built for
-  macOS 27 only, with link-time optimisation and without C++ exceptions or RTTI.
+  macOS 26 and later only, with link-time optimisation and without C++ exceptions or RTTI.
 - **Only what's on screen is measured.** Temperatures, fans and power are read only while the Sensors tab is
   open (or its number is in the menu bar); processes only while the CPU or RAM tab is open.
 - **Cheap process lists.** CPU uses `ps`. Memory reads your own processes straight from `libproc`, and asks
