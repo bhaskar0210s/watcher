@@ -26,7 +26,7 @@ that does the essentials well, looks at home on macOS, and stays out of the way:
 <sub>Measured on an Apple Silicon MacBook Pro: Watcher on macOS 27.2, Stats on macOS 27.0. macOS 27.2 starts every
 menu bar app higher than 27.0 did; an empty one already takes ≈ 15 MB, so Watcher's own share is about 2 MB. It
 stays at 19–20 MB while its popup is open and after it closes, and uses ≈ 1.7 % CPU while you keep switching tabs.
-The release download is a 93 KB zip.</sub>
+The release download is a 91 KB zip.</sub>
 
 Watcher is **free and open source** under the MIT License. There are no accounts, no telemetry and no ads,
 and it never connects to the internet.
