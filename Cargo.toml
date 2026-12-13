@@ -1,0 +1,34 @@
+[package]
+name = "watcher"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A quiet, native system monitor for the Mac menu bar"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "watcher"
+path = "src/main.rs"
+
+# `make icon` draws the app icon with this small standalone tool.
+[[example]]
+name = "icon"
+path = "tools/icon.rs"
+test = false
+
+[features]
+# Fixed readings and process rows instead of live ones, so that two builds can
+# be compared pixel for pixel (development only).
+demo = []
+
+# Size first: no unwinding, whole-program optimisation, symbols stripped.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+panic = "abort"

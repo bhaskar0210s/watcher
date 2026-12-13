@@ -1,6 +1,4 @@
 build/
+target/
 .DS_Store
-*.dSYM
-.cache/
-compile_commands.json
 docs/*-light.png

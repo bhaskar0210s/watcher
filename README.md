@@ -3,29 +3,30 @@
 <h1 align="center">Watcher</h1>
 
 <p align="center"><b>A quiet, native system monitor for your Mac's menu bar.</b><br>
-CPU, memory, GPU and sensors in one menu bar item: 200 KB on disk, about 10 MB of RAM, almost no CPU.</p>
+CPU, memory, GPU and temperatures in one menu bar item: 180 KB on disk, about 17 MB of RAM, almost no CPU.</p>
 
 <p align="center">
   <img src="docs/popup-cpu-dark.png" width="230" alt="CPU tab">
   <img src="docs/popup-ram-dark.png" width="230" alt="RAM tab">
   <img src="docs/popup-gpu-dark.png" width="230" alt="GPU tab">
-  <img src="docs/popup-sensors-dark.png" width="230" alt="Sensors tab">
+  <img src="docs/popup-temp-dark.png" width="230" alt="Temp tab">
 </p>
 
 ## Why
 
-Most menu bar monitors are bigger than the problems they watch for. Watcher is a native C++ app that does
-the essentials well, looks at home on macOS, and stays out of the way:
+Most menu bar monitors are bigger than the problems they watch for. Watcher is a native app, written in Rust,
+that does the essentials well, looks at home on macOS, and stays out of the way:
 
 |                                  | Watcher         | A typical Swift monitor (Stats 3.0.17) |
 | -------------------------------- | --------------- | -------------------------------------- |
-| App size on disk                 | **200 KB**      | 18 MB                                  |
-| Memory, idle (Activity Monitor)  | **≈ 9 MB**      | 168–172 MB                             |
-| CPU, idle (% of one core)        | **0.1–0.3 %**   | ≈ 4 %                                  |
+| App size on disk                 | **180 KB**      | 18 MB                                  |
+| Memory, idle (Activity Monitor)  | **≈ 17 MB**     | 168–172 MB                             |
+| CPU, idle (% of one core)        | **≈ 0.5 %**     | ≈ 4 %                                  |
 
-<sub>Measured side by side on an Apple Silicon MacBook Pro running macOS 27. Watcher stays at about 10 MB while
-its popup is open and after it closes, and uses up to ≈ 1 % CPU with live core bars on a busy machine. The
-release download is a 95 KB zip.</sub>
+<sub>Measured on an Apple Silicon MacBook Pro: Watcher on macOS 27.2, Stats on macOS 27.0. macOS 27.2 starts every
+menu bar app higher than 27.0 did; an empty one already takes ≈ 15 MB, so Watcher's own share is about 2 MB. It
+stays at 19–20 MB while its popup is open and after it closes, and uses ≈ 1.7 % CPU while you keep switching tabs.
+The release download is a 93 KB zip.</sub>
 
 Watcher is **free and open source** under the MIT License. There are no accounts, no telemetry and no ads,
 and it never connects to the internet.
@@ -47,7 +48,7 @@ shows its headline number, so you rarely need to switch at all.
 - **RAM**: history, memory in use with app / wired / compressed / free, swap, top 8 processes by real memory
   footprint (the same number Activity Monitor shows).
 - **GPU**: history, the GPU's name and core count, renderer and tiler load.
-- **Sensors**: the hottest CPU, GPU, memory, battery and airflow sensor; fan speeds; power coming in from the
+- **Temp**: the hottest CPU, GPU, memory, battery and airflow sensor; fan speeds; power coming in from the
   charger, total system draw, and power through the left and right Thunderbolt ports.
 
 The look is deliberately quiet: the native popover material, neutral greys, SF Pro with fixed-width digits,
@@ -70,7 +71,8 @@ install, open Watcher once from Applications or Spotlight; macOS opens it withou
 `Watcher.app` to Applications. The app is not notarized by Apple, so the first time you open it macOS will
 ask you to confirm: open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
 
-**Or build it yourself** with the Xcode command line tools (`xcode-select --install`):
+**Or build it yourself** with the Xcode command line tools (`xcode-select --install`) and Rust
+(`brew install rust`):
 
 ```sh
 git clone https://github.com/bhaskar0210s/watcher.git
@@ -83,12 +85,13 @@ the ••• button in the popup) for Launch at Login, Activity Monitor, About 
 
 ## How it stays this small
 
-- **Native all the way down.** A C++20 core reads the kernel directly: `host_processor_info` for per-core
-  ticks, `host_statistics64` for memory, the GPU driver's `PerformanceStatistics` in the IORegistry, and the
-  AppleSMC user client for fans, temperatures and power. A thin Objective-C++ layer owns the menu bar, and
-  everything is drawn with CoreGraphics and CoreText. No third-party libraries, no web views. It is built for
-  macOS 26 and later only, with link-time optimisation and without C++ exceptions or RTTI.
-- **Only what's on screen is measured.** Temperatures, fans and power are read only while the Sensors tab is
+- **Native all the way down.** Watcher is written in Rust without its standard library. About 1,200 lines of
+  hand-written bindings reach the kernel directly (`host_processor_info` for per-core ticks, `host_statistics64`
+  for memory, the GPU driver's `PerformanceStatistics` in the IORegistry, and the AppleSMC user client for fans,
+  temperatures and power) and talk to AppKit through the Objective-C runtime. Everything is drawn with
+  CoreGraphics and CoreText. No third-party crates, no web views. It is built for macOS 26 and later only, with
+  whole-program optimisation, no unwinding and stripped symbols.
+- **Only what's on screen is measured.** Temperatures, fans and power are read only while the Temp tab is
   open (or its number is in the menu bar); processes only while the CPU or RAM tab is open.
 - **Cheap process lists.** CPU uses `ps`. Memory reads your own processes straight from `libproc`, and asks
   `top` (the only way an app without admin rights can see WindowServer and other system processes) at most
@@ -102,12 +105,10 @@ the ••• button in the popup) for Launch at Login, Activity Monitor, About 
 
 ## Tested for leaks
 
-- `leaks` (with `MallocStackLogging`) right after launch and again after 40 rounds of open popup → every tab →
-  close: identical reports, with nothing from Watcher. The only entries are three `NSXPCConnection` cycles
-  that Apple's AppIntents framework creates in every AppKit app at launch.
-- A soak test of several minutes of popup and tab cycling followed by idle keeps memory, threads, file
-  descriptors and Mach ports flat. It caught one AppKit quirk (removing a global event monitor leaks a Mach
-  port), so Watcher installs its click-outside monitor once.
+- A 30-minute soak (five minutes idle, then 52 rounds of open popup → every tab → close): `leaks` finds nothing
+  from Watcher, and memory stays flat at 19–20 MB.
+- An earlier soak test caught one AppKit quirk (removing a global event monitor leaks a Mach port), so Watcher
+  installs its click-outside monitor once.
 
 ## Where the numbers come from
 
@@ -125,15 +126,17 @@ the ••• button in the popup) for Launch at Login, Activity Monitor, About 
 
 ```sh
 make              # build/Watcher.app
+make test         # unit tests
 make run          # build and start it from build/
 make snapshot     # sample a few seconds, print raw readings, render every tab into docs/
 make icon         # redraw resources/Watcher.icns
 ```
 
 Screenshots made with `make snapshot` only ever list macOS system processes, never your own apps. Pushing a
-tag such as `v1.0.1` builds the app on GitHub and publishes it as a release.
+tag such as `v2.0.1` builds the app on GitHub and publishes it as a release.
 
-`src/core` holds the samplers (plain C++), `src/ui` the drawing, and `src/app` the AppKit shell.
+`src/sampler` holds the samplers, `src/ui` the drawing, `src/app` the AppKit shell, and `src/sys` the bindings
+to macOS.
 
 ## Credits
 

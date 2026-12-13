@@ -3,7 +3,7 @@ Watcher includes the following third-party material.
 Stats
 https://github.com/exelban/stats
 
-The SMC sensor key tables in src/core/sensors.cpp are taken from Stats.
+The SMC sensor key tables in src/sampler/sensors.rs are taken from Stats.
 
 MIT License
 

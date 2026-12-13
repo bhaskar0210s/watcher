@@ -1,29 +1,20 @@
 APP       := Watcher
-VERSION   := 1.2.1
+VERSION   := 2.0.0
 BUILD     := build
 BUNDLE    := $(BUILD)/$(APP).app
 BINARY    := $(BUNDLE)/Contents/MacOS/$(APP)
 PREFIX    ?= /Applications
 
-CXX       := clang++
-ARCH      ?= arm64
 MIN_MACOS := 26.0
+export MACOSX_DEPLOYMENT_TARGET := $(MIN_MACOS)
 
-CPP_SRC   := $(wildcard src/core/*.cpp src/ui/*.cpp)
-MM_SRC    := $(wildcard src/app/*.mm)
-OBJ       := $(CPP_SRC:src/%.cpp=$(BUILD)/obj/%.o) $(MM_SRC:src/%.mm=$(BUILD)/obj/%.o)
-
-TARGET    := -arch $(ARCH) -mmacosx-version-min=$(MIN_MACOS)
-# Size first: -Os, link-time optimisation, no C++ exceptions or RTTI (unused).
-CXXFLAGS  += $(TARGET) -std=c++20 -Os -flto -fno-exceptions -fno-rtti -Wall -Wextra -Wshadow -fvisibility=hidden -MMD -MP
-OBJCFLAGS := -fobjc-arc
-LDFLAGS   += $(TARGET) -flto -dead_strip
-LIBS      := -framework AppKit -framework IOKit -framework ServiceManagement -framework ImageIO -framework QuartzCore
+# Cargo works out what changed; its output is copied into the bundle only when it relinks.
+CARGO_BIN := target/release/watcher
 
 ICON      := resources/$(APP).icns
 RESOURCES := $(BUNDLE)/Contents/Info.plist $(if $(wildcard $(ICON)),$(BUNDLE)/Contents/Resources/$(APP).icns)
 
-.PHONY: all app run install uninstall snapshot icon clean
+.PHONY: all app run install uninstall snapshot test icon clean FORCE
 
 all: app
 
@@ -35,10 +26,12 @@ $(BUILD)/.signed: $(BINARY) $(RESOURCES)
 	@touch $@
 	@echo "Built $(BUNDLE) ($$(du -sh $(BUNDLE) | cut -f1))"
 
-$(BINARY): $(OBJ)
+$(CARGO_BIN): FORCE
+	@cargo build --release --locked
+
+$(BINARY): $(CARGO_BIN)
 	@mkdir -p $(@D)
-	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
-	@strip -x $@
+	@cp $< $@
 
 $(BUNDLE)/Contents/Info.plist: resources/Info.plist Makefile
 	@mkdir -p $(@D)
@@ -47,14 +40,6 @@ $(BUNDLE)/Contents/Info.plist: resources/Info.plist Makefile
 $(BUNDLE)/Contents/Resources/$(APP).icns: $(ICON)
 	@mkdir -p $(@D)
 	@cp $< $@
-
-$(BUILD)/obj/%.o: src/%.cpp
-	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-$(BUILD)/obj/%.o: src/%.mm
-	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) $(OBJCFLAGS) -c $< -o $@
 
 # Waits for a running copy to quit first: `open` fails while it is still exiting.
 STOP      := pkill -x $(APP) && while pgrep -x $(APP) >/dev/null; do sleep 0.1; done; true
@@ -79,14 +64,14 @@ SAMPLE ?= 3
 snapshot: app
 	@$(BINARY) --snapshot docs $(SAMPLE)
 
-icon: tools/icon.cpp
+test:
+	@cargo test --locked
+
+icon: tools/icon.rs
 	@rm -rf $(BUILD)/icon.iconset && mkdir -p $(BUILD)/icon.iconset
-	$(CXX) $(TARGET) -std=c++20 -O2 $< -o $(BUILD)/icon -framework CoreGraphics -framework ImageIO -framework CoreFoundation
-	@$(BUILD)/icon $(BUILD)/icon.iconset
+	@cargo run --release --locked --example icon -- $(BUILD)/icon.iconset
 	@iconutil -c icns $(BUILD)/icon.iconset -o $(ICON)
 	@echo "Wrote $(ICON)"
 
 clean:
-	rm -rf $(BUILD)
-
--include $(OBJ:.o=.d)
+	rm -rf $(BUILD) target
