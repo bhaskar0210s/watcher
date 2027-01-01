@@ -202,6 +202,8 @@ unsafe extern "C" fn trampoline<F: FnOnce()>(context: *mut c_void) {
 // IOKit
 
 pub const K_IO_MAIN_PORT_DEFAULT: u32 = 0;
+pub const K_IO_REGISTRY_ITERATE_RECURSIVELY: u32 = 1;
+pub const K_IO_REGISTRY_ITERATE_PARENTS: u32 = 2;
 
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
@@ -212,6 +214,13 @@ unsafe extern "C" {
     pub fn IOObjectRelease(object: u32) -> i32;
     pub fn IORegistryEntryCreateCFProperty(
         entry: u32,
+        key: *const CFString,
+        allocator: *const c_void,
+        options: u32,
+    ) -> *mut CFType;
+    pub fn IORegistryEntrySearchCFProperty(
+        entry: u32,
+        plane: *const c_char,
         key: *const CFString,
         allocator: *const c_void,
         options: u32,

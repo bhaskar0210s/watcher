@@ -49,7 +49,9 @@ shows its headline number, so you rarely need to switch at all.
   footprint (the same number Activity Monitor shows).
 - **GPU**: history, the GPU's name and core count, renderer and tiler load.
 - **Temp**: the hottest CPU, GPU, memory, battery and airflow sensor; fan speeds; power coming in from the
-  charger, total system draw, and power through the left and right Thunderbolt ports.
+  charger, total system draw, and power going out of each Thunderbolt port. Plug in a phone, a drive, a dock or
+  a display and a Speed card shows how fast each port's link runs, in Mbps or Gbps, HDMI included. It goes away
+  when you unplug.
 
 The look is deliberately quiet: the native popover material, neutral greys, SF Pro with fixed-width digits,
 your system accent colour on the history charts and nothing else. Red appears only when something needs
@@ -119,8 +121,11 @@ the ••• button in the popup) for Launch at Login, Activity Monitor, About 
 - **Temperatures**: SMC sensor keys for each Apple Silicon generation; "hottest" is the maximum of a group's
   valid sensors.
 - **Fans**: `F<n>Ac` (current) against `F<n>Mx` (maximum) RPM.
-- **Power**: `PDTR` (DC in), `PSTR` (system total), `PU1R` / `PU2R` (left / right ports; the two left ports
-  share one sensor).
+- **Power**: `PDTR` (DC in), `PSTR` (system total), `D<n>JV` × `D<n>JI` (volts × amps out of USB-C port n).
+- **Speed**: the speed each link agreed on, which is the most it can carry, not what it is carrying right now.
+  USB and DisplayPort links state theirs in the IORegistry (`IOPortTransportState…`), Thunderbolt in `Link
+  Bandwidth`. HDMI's is worked out from the picture: the display mode's pixel clock × 30 bits, the way HDMI
+  sends 8-bit colour. 4K at 60 Hz comes to 17.8 Gbps.
 
 ## Development
 

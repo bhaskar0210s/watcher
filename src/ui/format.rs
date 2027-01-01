@@ -120,6 +120,17 @@ pub fn format_watts(watts: f64) -> String {
     printf_f64(if watts < 10.0 { c"%.2f W" } else { c"%.1f W" }, watts)
 }
 
+/// 480 -> "480 Mbps", 17820 -> "17.8 Gbps"; 0 is a link that doesn't say.
+pub fn format_speed(mbps: f64) -> String {
+    if mbps <= 0.0 {
+        return String::from("Connected");
+    }
+    let (value, unit) = if mbps < 1000.0 { (mbps, " Mbps") } else { (mbps / 1000.0, " Gbps") };
+    let mut s = trimmed(value, 1);
+    s.push_str(unit);
+    s
+}
+
 /// "2,301 RPM"
 pub fn format_rpm(rpm: f64) -> String {
     let digits = int(rpm.max(0.0) as i32 as i64);
@@ -171,6 +182,12 @@ mod tests {
         assert_eq!(format_watts(0.001), "0 W");
         assert_eq!(format_watts(4.567), "4.57 W");
         assert_eq!(format_watts(12.34), "12.3 W");
+        assert_eq!(format_speed(1.5), "1.5 Mbps");
+        assert_eq!(format_speed(480.0), "480 Mbps");
+        assert_eq!(format_speed(5000.0), "5 Gbps");
+        assert_eq!(format_speed(17820.0), "17.8 Gbps");
+        assert_eq!(format_speed(40000.0), "40 Gbps");
+        assert_eq!(format_speed(0.0), "Connected");
         assert_eq!(format_rpm(2301.9), "2,301 RPM");
         assert_eq!(format_rpm(123456.0), "123,456 RPM");
         assert_eq!(format_rpm(0.0), "0 RPM");

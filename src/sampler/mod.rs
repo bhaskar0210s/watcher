@@ -5,6 +5,7 @@ pub mod engine;
 pub mod gpu;
 pub mod history;
 pub mod memory;
+pub mod ports;
 pub mod processes;
 pub mod sensors;
 pub mod smc;

@@ -1,6 +1,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::ports::{self, Port};
 use super::smc::{Smc, fourcc};
 use crate::sys::os::sysctl;
 use crate::ui::format::push_int;
@@ -49,14 +50,20 @@ struct ChipKeys {
     memory: Keys,
 }
 
+/// Where `part` starts in `text`. str::find would bring a whole string searcher
+/// into the binary.
+fn find(text: &str, part: &str) -> Option<usize> {
+    text.as_bytes().windows(part.len()).position(|w| w == part.as_bytes())
+}
+
 /// The sensor tables for a chip, from its brand string, e.g. "Apple M1 Pro".
 fn chip_keys_for(brand: &str) -> ChipKeys {
-    if brand.contains("A18") {
+    if find(brand, "A18").is_some() {
         return ChipKeys { cpu: A18_CPU, gpu: A18_GPU, memory: NONE };
     }
-    let big_chip = brand.contains("Pro") || brand.contains("Max") || brand.contains("Ultra");
+    let big_chip = ["Pro", "Max", "Ultra"].iter().any(|name| find(brand, name).is_some());
     // Like atoi on what follows "Apple M": leading digits, else 0.
-    let generation = brand.find("Apple M").map_or(0, |at| {
+    let generation = find(brand, "Apple M").map_or(0, |at| {
         brand[at + 7..].bytes().take_while(u8::is_ascii_digit).fold(0u32, |n, d| n * 10 + (d - b'0') as u32)
     });
     match generation {
@@ -101,8 +108,6 @@ pub enum Field {
     Airflow,
     PowerIn,
     SystemTotal,
-    ThunderboltLeft,
-    ThunderboltRight,
 }
 
 pub struct SensorReadings {
@@ -116,8 +121,7 @@ pub struct SensorReadings {
     // Watts; NaN when the SMC doesn't expose the key.
     pub power_in: f64,
     pub system_total: f64,
-    pub thunderbolt_left: f64,
-    pub thunderbolt_right: f64,
+    pub ports: Vec<Port>,
 }
 
 impl SensorReadings {
@@ -131,8 +135,7 @@ impl SensorReadings {
             airflow: f64::NAN,
             power_in: f64::NAN,
             system_total: f64::NAN,
-            thunderbolt_left: f64::NAN,
-            thunderbolt_right: f64::NAN,
+            ports: Vec::new(),
         }
     }
 
@@ -145,8 +148,6 @@ impl SensorReadings {
             Field::Airflow => &mut self.airflow,
             Field::PowerIn => &mut self.power_in,
             Field::SystemTotal => &mut self.system_total,
-            Field::ThunderboltLeft => &mut self.thunderbolt_left,
-            Field::ThunderboltRight => &mut self.thunderbolt_right,
         }
     }
 }
@@ -191,16 +192,15 @@ impl SensorMonitor {
         monitor.add_group(Field::Airflow, AIRFLOW);
 
         let power = [
-            PowerKey { field: Field::PowerIn, key: fourcc(b"PDTR") },          // DC in, from the charger
-            PowerKey { field: Field::SystemTotal, key: fourcc(b"PSTR") },      // whole-system draw
-            PowerKey { field: Field::ThunderboltLeft, key: fourcc(b"PU1R") },  // left USB-C/Thunderbolt ports
-            PowerKey { field: Field::ThunderboltRight, key: fourcc(b"PU2R") }, // right USB-C/Thunderbolt port
+            PowerKey { field: Field::PowerIn, key: fourcc(b"PDTR") },     // DC in, from the charger
+            PowerKey { field: Field::SystemTotal, key: fourcc(b"PSTR") }, // whole-system draw
         ];
         for p in power {
             if monitor.smc.read(p.key).is_some() {
                 monitor.power.push(p);
             }
         }
+        monitor.readings.ports = ports::find();
 
         if let Some(count) = monitor.smc.read_str(b"FNum") {
             let fans = (count as i32).min(8);
@@ -273,7 +273,7 @@ impl SensorMonitor {
         &self.readings
     }
 
-    /// Fans, temperatures and power.
+    /// Fans, temperatures, power and the ports.
     pub fn sample(&mut self) -> &SensorReadings {
         for (i, key) in self.fan_keys.iter().enumerate() {
             if let Some(rpm) = self.smc.read(*key) {
@@ -291,6 +291,7 @@ impl SensorMonitor {
                 None => f64::NAN,
             };
         }
+        ports::sample(&mut self.readings.ports, &mut self.smc);
         &self.readings
     }
 

@@ -141,17 +141,20 @@ fn print_readings(e: &Engine) {
         s.push_str(&fixed(celsius, 1));
     }
     s.push_str(" (hottest, C)\n");
-    let power = [
-        ("Power in ", r.power_in),
-        ("  system ", r.system_total),
-        ("  TB left ", r.thunderbolt_left),
-        ("  TB right ", r.thunderbolt_right),
-    ];
-    for (label, watts) in power {
+    for (label, watts) in [("Power in ", r.power_in), ("  system ", r.system_total)] {
         s.push_str(label);
         s.push_str(&format_watts(watts));
     }
     s.push('\n');
+    for port in &r.ports {
+        s.push_str("Port  ");
+        s.push_str(&port.name);
+        s.push_str(": ");
+        s.push_str(&if port.watts.is_nan() { String::from("no sensor") } else { format_watts(port.watts) });
+        s.push_str(", ");
+        s.push_str(&if port.mbps.is_nan() { String::from("no link") } else { format_speed(port.mbps) });
+        s.push('\n');
+    }
     print(&s);
 }
 
@@ -233,6 +236,7 @@ mod demo {
     use crate::sampler::gpu::GpuUsage;
     use crate::sampler::history::UsageHistory;
     use crate::sampler::memory::MemoryUsage;
+    use crate::sampler::ports::Port;
     use crate::sampler::processes::ProcessUsage;
     use crate::sampler::sensors::Fan;
 
@@ -267,8 +271,12 @@ mod demo {
         s.airflow = 38.5;
         s.power_in = f64::NAN;
         s.system_total = 12.34;
-        s.thunderbolt_left = 0.0;
-        s.thunderbolt_right = 2.5;
+        s.ports = Vec::from([
+            Port::demo("Thunderbolt left top", 0.0, f64::NAN),
+            Port::demo("Thunderbolt left bottom", 4.62, 480.0),
+            Port::demo("Thunderbolt right", 2.5, 10_000.0),
+            Port::demo("HDMI", f64::NAN, 17_820.0),
+        ]);
         s.fans = Vec::from([
             Fan { name: String::from("Left fan"), rpm: 2301.0, max_rpm: 6000.0 },
             Fan { name: String::from("Right fan"), rpm: 2410.0, max_rpm: 6550.0 },

@@ -256,6 +256,7 @@ unsafe extern "C" {
     pub fn CFDataGetTypeID() -> usize;
     pub fn CFStringGetTypeID() -> usize;
     pub fn CFDictionaryGetTypeID() -> usize;
+    pub fn CFArrayGetTypeID() -> usize;
     pub fn CFNumberGetValue(number: *const c_void, kind: isize, value: *mut c_void) -> u8;
     pub fn CFNumberCreate(allocator: *const c_void, kind: isize, value: *const c_void) -> *mut CFNumber;
     pub fn CFDataGetLength(data: *const c_void) -> isize;
@@ -283,6 +284,8 @@ unsafe extern "C" {
         count: isize,
         callbacks: *const c_void,
     ) -> *mut CFArray;
+    pub fn CFArrayGetCount(array: *const c_void) -> isize;
+    pub fn CFArrayGetValueAtIndex(array: *const c_void, index: isize) -> *const c_void;
     pub fn CFAttributedStringCreate(
         allocator: *const c_void,
         string: *const CFString,
@@ -290,6 +293,7 @@ unsafe extern "C" {
     ) -> *mut CFAttributedString;
     pub fn CFAbsoluteTimeGetCurrent() -> f64;
 
+    pub static kCFBooleanTrue: *const c_void;
     pub static kCFTypeDictionaryKeyCallBacks: u8;
     pub static kCFTypeDictionaryValueCallBacks: u8;
     pub static kCFTypeArrayCallBacks: u8;

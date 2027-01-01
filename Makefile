@@ -1,5 +1,5 @@
 APP       := Watcher
-VERSION   := 2.0.0
+VERSION   := 2.1.0
 BUILD     := build
 BUNDLE    := $(BUILD)/$(APP).app
 BINARY    := $(BUNDLE)/Contents/MacOS/$(APP)

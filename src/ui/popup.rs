@@ -610,18 +610,24 @@ fn sensors_tab(p: &mut Painter, c: &PopupContent, e: &Engine) {
         }
     }
 
-    let power = [
-        ("Power in", s.power_in),
-        ("System total", s.system_total),
-        ("Thunderbolt left", s.thunderbolt_left),
-        ("Thunderbolt right", s.thunderbolt_right),
-    ];
-    let shown = power.iter().filter(|(_, v)| !v.is_nan()).count();
-    if shown > 0 {
-        let r = p.card("Power", rows(shown));
-        for (i, (name, watts)) in power.into_iter().filter(|(_, v)| !v.is_nan()).enumerate() {
-            p.row(rect(r.origin.x, r.origin.y + rows(i), r.size.width, ROW), name, &format_watts(watts));
-        }
+    let mut power = Vec::from([("Power in", s.power_in), ("System total", s.system_total)]);
+    power.extend(s.ports.iter().map(|port| (port.name.as_str(), port.watts)));
+    value_card(p, "Power", &power, format_watts);
+
+    // Only there while something is plugged in that has a link.
+    let speeds: Vec<(&str, f64)> = s.ports.iter().map(|port| (port.name.as_str(), port.mbps)).collect();
+    value_card(p, "Speed", &speeds, format_speed);
+}
+
+/// A card with a row for every value there is; no card when there are none.
+fn value_card(p: &mut Painter, title: &str, values: &[(&str, f64)], format: fn(f64) -> String) {
+    let shown = || values.iter().filter(|(_, value)| !value.is_nan());
+    if shown().count() == 0 {
+        return;
+    }
+    let r = p.card(title, rows(shown().count()));
+    for (i, (name, value)) in shown().enumerate() {
+        p.row(rect(r.origin.x, r.origin.y + rows(i), r.size.width, ROW), name, &format(*value));
     }
 }
 
